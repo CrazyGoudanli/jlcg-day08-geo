@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>学员实战台 · DAY 08 GEO 流量实战</title>
+  <link rel="stylesheet" href="student.css?v=20261219-pass">
+  <script defer src="course-data.js?v=20261218-finalcopy"></script>
+  <script defer src="geo-config.js?v=20261219-pass"></script>
+  <script defer src="geo-prompts.js?v=20261218-finalcopy"></script>
+  <script defer src="geo-sync.js?v=20261219-pass"></script>
+  <script defer src="student.js?v=20261219-pass"></script>
+</head>
+<body>
+  <canvas id="egg-confetti" aria-hidden="true"></canvas>
+
+  <!-- 视图 1：学员手填学号姓名与品牌入场 -->
+  <main id="auth-view" class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <img src="media/brand/qieman-logo.png" alt="且曼学院 AI" class="brand-logo">
+        <span class="edition-tag">DAY 08 <i></i> GEO 实战台</span>
+      </div>
+
+      <div class="auth-hero">
+        <div class="hero-art" data-art="guide" data-size="138"></div>
+        <div>
+          <h1>填写你的<em>品牌实战档案</em></h1>
+          <p>先完成 5 关打法作业，再分 6 步搭团队。结业时，领取专属于你的 5 人 GEO 战队指令。</p>
+        </div>
+      </div>
+
+      <form id="auth-form" class="auth-form" autocomplete="on">
+        <div class="grid-2">
+          <label class="field">
+            <span>01 · 学号 <em>*</em></span>
+            <input type="text" id="inp-sid" placeholder="如：01 / 08" maxlength="20" required>
+          </label>
+          <label class="field">
+            <span>02 · 姓名 / 称呼 <em>*</em></span>
+            <input type="text" id="inp-name" placeholder="如：张总 / 小花" maxlength="24" required>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>03 · 品牌或门店名称 <em>*</em></span>
+            <input type="text" id="inp-brand" placeholder="如：江畔照相馆 / 云杉童装厂" maxlength="40" required>
+          </label>
+          <label class="field">
+            <span>04 · 所在城市或服务范围 <em>*</em></span>
+            <input type="text" id="inp-city" placeholder="如：丹东市区 / 北京朝阳 / 全国发货" maxlength="36" required>
+          </label>
+        </div>
+
+        <label class="field" id="field-pass">
+          <span>05 · 课堂密码 <em>*</em></span>
+          <input type="password" id="inp-pass" placeholder="请输入老师公布的学员密码" autocomplete="off" required>
+        </label>
+
+        <div id="auth-err" class="form-err" hidden></div>
+
+        <button type="submit" class="btn-gold btn-xl">
+          <span>进入课堂实战台</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <footer class="auth-foot">
+        <span id="auth-sync-label" class="sync-pill"><i class="dot"></i>正在连接课堂…</span>
+        <button type="button" id="btn-fill-demo" class="text-btn">填入照相馆示例体验</button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- 视图 2：学员闯关主工作台 -->
+  <div id="app-view" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="identity" id="btn-edit-profile" title="点击修改学号、姓名或品牌信息" role="button" tabindex="0">
+          <img src="media/brand/qieman-logo.png" alt="且曼" class="mini-logo">
+          <div class="id-text">
+            <strong id="me-title">#01 · 学员</strong>
+            <span id="me-brand">品牌 · 城市</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="sync-pill" id="app-sync-pill"><i class="dot"></i><b id="app-sync-txt">实时同步</b></span>
+          <button type="button" id="btn-switch-user" class="ghost-sm">修改资料</button>
+        </div>
+      </div>
+
+      <!-- 顶部三大模块切换 -->
+      <nav class="main-nav" aria-label="课堂模块导航">
+        <button type="button" class="nav-tab active" data-section="hw">
+          <span>打法小作业</span>
+          <small id="badge-hw">0/5</small>
+        </button>
+        <button type="button" class="nav-tab" data-section="bots">
+          <span>搭团队跟练</span>
+          <small id="badge-bots">0/6</small>
+        </button>
+        <button type="button" class="nav-tab egg-tab" data-section="egg" id="tab-egg-btn">
+          <span><span class="egg-long">🎁 专属</span>战队彩蛋</span>
+          <small id="badge-egg">🔒</small>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 老师开启终极彩蛋时的全局提醒横幅 -->
+    <div id="egg-unlocked-banner" class="egg-banner" hidden>
+      <div class="egg-banner-inner">
+        <div>
+          <strong>🎁 终极彩蛋已开启！</strong>
+          <span>你的随堂作业已自动合成为专属 5 人 GEO 战队总指令</span>
+        </div>
+        <button type="button" id="btn-jump-egg" class="btn-gold btn-sm">立即领取 →</button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <!-- 模块 1：第二部分 · 5 关随堂作业 -->
+      <section id="sec-hw" class="panel">
+        <nav id="hw-stepper" class="hw-stepper" aria-label="五关小作业进度"></nav>
+        <div id="hw-stage-mount"></div>
+      </section>
+
+      <!-- 模块 2：第三部分 · 6 步角色逐个解锁跟练 -->
+      <section id="sec-bots" class="panel" hidden>
+        <nav id="bot-stepper" class="hw-stepper" aria-label="组队练习进度"></nav>
+        <div id="bots-list-mount"></div>
+      </section>
+
+      <!-- 模块 3：全课压轴彩蛋 · 专属 5 人战队超长提示词 -->
+      <section id="sec-egg" class="panel" hidden>
+        <div id="egg-stage-mount"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 提示词查看弹窗 -->
+  <div id="stu-modal" class="modal-mask" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modal-title">角色提示词</h3>
+        <button type="button" id="modal-close" class="icon-close" aria-label="关闭">✕</button>
+      </div>
+      <pre id="modal-pre"></pre>
+      <div class="modal-foot">
+        <button type="button" id="modal-copy" class="btn-gold">一键复制全文</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stu-toast" class="toast" role="status" hidden></div>
+</body>
+</html>
