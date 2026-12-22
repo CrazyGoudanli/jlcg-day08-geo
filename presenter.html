@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>九炼成钢 · 演讲者模式</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0b;--panel:#151412;--panel2:#1d1b17;--fg:#f4f1e9;--mute:#a9a79f;--dim:#6f6d67;--line:rgba(244,241,233,.14);--gold:#ffc200;--ink:#141006;--zhu:#cf4a3c;
+  --f:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;--num:"SF Mono","Menlo","Consolas",monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--f);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button.pri{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+#bar{height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#bar .sp{flex:1}
+#clock,#timer{font:600 22px/1 var(--num);font-variant-numeric:tabular-nums}
+#timer{color:var(--gold);min-width:92px}
+#pageinfo{display:flex;flex-direction:column;min-width:0;max-width:34vw}
+#pageinfo b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pageinfo small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aud{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#aud i{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+#aud.on i{background:#4ccf7a}#aud.on{color:var(--fg)}
+#jump{width:64px;padding:6px 8px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;text-align:center}
+select{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 8px}
+#ws{position:absolute;inset:56px 0 0 0}
+.pn{position:absolute;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:160px;min-height:110px}
+.pn>header{flex:none;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;letter-spacing:.08em;color:var(--mute);border-bottom:1px solid var(--line);user-select:none}
+.pn>header b{color:var(--gold);font-weight:700}
+.pn>header .sp{flex:1}
+.pn>header button{padding:1px 8px;font-size:12px;border-radius:6px}
+.edit .pn>header{cursor:move;background:rgba(255,194,0,.1)}
+.edit .pn{border-color:rgba(255,194,0,.55)}
+.pn .rs{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;display:none;background:linear-gradient(135deg,transparent 50%,var(--gold) 50%)}
+.edit .pn .rs{display:block}
+.pn .body{flex:1;min-height:0;position:relative}
+.stagebox{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center}
+.stagebox .fit{position:relative;background:#000;border-radius:6px;overflow:hidden}
+.stagebox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#f-next{pointer-events:none}
+.edit .stagebox::after{content:"";position:absolute;inset:0}
+#p-cur .fit{box-shadow:0 0 0 2px var(--gold)}
+#notes{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;background:transparent;padding:14px 16px;font-size:var(--nf,22px);line-height:1.6;color:var(--fg)}
+#notes::placeholder{color:var(--dim)}
+#stepline{flex:none;padding:6px 12px;font-size:13px;color:var(--gold);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stepline:empty{display:none}
+#nstale{flex:none;padding:6px 12px;font-size:13px;color:var(--fg);background:rgba(255,194,0,.12);border-bottom:1px solid var(--line)}
+#nstale[hidden]{display:none}
+#nstale button{margin-left:10px;font:inherit;color:var(--gold);background:none;border:1px solid var(--gold);border-radius:6px;padding:2px 8px;cursor:pointer}
+#links{position:absolute;inset:0;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.lk{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.lk div{min-width:0}
+.lk b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk a{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.lk a:hover{color:var(--gold)}
+.lk button{padding:3px 10px;font-size:12.5px}
+.lk button.ok{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.lk .del{border-color:transparent;background:transparent;color:var(--dim);padding:3px 6px}
+#links h4{margin:6px 2px 0;font-size:11.5px;letter-spacing:.14em;color:var(--dim);font-weight:400}
+#links .empty{color:var(--dim);font-size:13px;padding:4px 2px}
+#addlk{display:grid;grid-template-columns:1fr 1.6fr auto;gap:6px;margin-top:4px}
+#addlk input{min-width:0;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 8px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:var(--ink);font-weight:700;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:8}
+#help[hidden]{display:none}
+#help div{max-width:620px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+#help h2{margin:0 0 12px;font-size:20px;color:var(--gold)}
+#help ol{margin:0 0 16px;padding-left:1.3em;line-height:1.9}
+#help kbd{font:12px var(--num);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--panel2)}
+#pres-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 24%,rgba(255,194,0,.14),rgba(11,11,11,.97) 62%),#0b0b0b;backdrop-filter:blur(16px)}
+#pres-gate[hidden]{display:none}
+#pres-gate .card{width:min(420px,100%);background:var(--panel);border:1px solid rgba(255,194,0,.35);border-radius:18px;padding:30px 28px 24px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+#pres-gate h2{margin:0 0 8px;font-size:22px;color:#fff}
+#pres-gate p{margin:0 0 18px;font-size:14px;color:var(--mute)}
+#pres-gate form{display:flex;flex-direction:column;gap:12px}
+#pres-gate input{height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
+#pres-gate button{height:46px;border-radius:10px;background:var(--gold);color:var(--ink);border:0;font-weight:700;font-size:16px}
+#pres-gate .err{min-height:20px;margin-top:8px;font-size:13px;color:#ff8e72}
+</style>
+</head>
+<body>
+<div id="pres-gate">
+  <div class="card">
+    <h2>进入 GEO 演讲者模式</h2>
+    <p>请输入老师密码以进入课件与控场台。</p>
+    <form id="pres-gate-form" autocomplete="off">
+      <input id="pres-gate-pass" type="password" placeholder="请输入老师密码" required>
+      <button type="submit">进入演讲者模式 →</button>
+    </form>
+    <div class="err" id="pres-gate-err"></div>
+  </div>
+</div>
+<div id="bar">
+  <span id="clock">--:--</span>
+  <span id="timer" title="计时">00:00:00</span>
+  <button id="t-go" type="button">开始计时</button>
+  <button id="t-rs" type="button">归零</button>
+  <div id="pageinfo"><b id="pi-t">正在载入课件…</b><small id="pi-s"></small></div>
+  <span class="sp"></span>
+  <span id="aud"><i></i><span>放映窗口未打开</span></span>
+  <button id="b-open" class="pri" type="button">开始放映</button>
+  <button id="b-prev" type="button" aria-label="上一步">‹ 上一步</button>
+  <button id="b-next" type="button" aria-label="下一步">下一步 ›</button>
+  <input id="jump" type="number" min="1" placeholder="页码" aria-label="跳到第几页">
+  <select id="preset" aria-label="布局">
+    <option value="">布局…</option><option value="std">标准</option><option value="notes">注释为主</option><option value="side">左右对半</option><option value="stack">当前页最大</option>
+  </select>
+  <button id="b-edit" type="button" aria-pressed="false">调整布局</button>
+  <button id="b-more" type="button">注释文件</button>
+  <button id="b-help" type="button">?</button>
+  <button id="b-exit" type="button" title="关闭放映窗口，回到普通网页课件（⌘E / Ctrl+E）">返回纯网页</button>
+</div>
+<div id="ws">
+  <section class="pn" id="p-cur"><header><b>当前页</b><span id="h-cur"></span></header><div class="body"><div class="stagebox"><div class="fit"><iframe id="f-cur" title="当前页"></iframe></div></div></div><i class="rs"></i></section>
+  <section class="pn" id="p-next"><header><b>下一步</b><span id="h-next"></span></header><div class="body"><div class="stagebox"><div class="fit"><iframe id="f-next" title="下一步预览"></iframe></div></div></div><i class="rs"></i></section>
+  <section class="pn" id="p-notes"><header><b>演讲者注释</b><span class="sp"></span><button id="nfdn" type="button" aria-label="字号减小">A−</button><button id="nfup" type="button" aria-label="字号加大">A+</button></header><div id="stepline"></div><div id="nstale" hidden>这一页的提词文件更新过，现在显示的是文件里的新内容。<button type="button" id="b-mine">换回我以前在这台电脑上改的</button></div><div class="body"><textarea id="notes" placeholder="这一页要讲的话写在这里，自动保存在本机。"></textarea></div><i class="rs"></i></section>
+  <section class="pn" id="p-links"><header><b>本页链接</b><span class="sp"></span><span id="h-links"></span></header><div class="body"><div id="links"></div></div><i class="rs"></i></section>
+</div>
+<div id="toast"></div>
+<div id="help" hidden><div>
+  <h2>演讲者模式怎么用</h2>
+  <ol>
+    <li>接好投影或扩展屏，系统显示设置选「扩展」而不是「镜像」。</li>
+    <li>点「开始放映」，会弹出放映窗口；把它拖到扩展屏，在窗口里点一下黄色按钮进入全屏。</li>
+    <li>「当前页」可以直接用鼠标点：切步骤、点亮区域、勾选、播放视频、滚动长文，放映窗口会同步。</li>
+    <li>回到本窗口翻页：<kbd>→</kbd> <kbd>空格</kbd> 下一步，<kbd>←</kbd> 上一步；翻页笔同样可用。</li>
+    <li>「调整布局」打开后，拖标题栏移动，拖右下角改大小；布局自动记住。</li>
+    <li><kbd>⌘</kbd> + <kbd>E</kbd>（Windows 是 <kbd>Ctrl</kbd> + <kbd>E</kbd>）退出演讲者模式，回到普通网页；在普通网页里按同一个键进入。</li>
+    <li>注释和自己加的链接存在这台电脑的浏览器里；「注释文件」可以导出，换电脑时导入。</li>
+  </ol>
+  <button id="help-x" class="pri" type="button">知道了</button>
+</div></div>
+<input id="imp" type="file" accept=".js,.json,.txt" hidden>
+<script src="presenter-notes.js?v=20261222-nogroup" onerror="void 0"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),ws=$('#ws'),fc=$('#f-cur'),fn=$('#f-next');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1300)};
+
+/* ---------- 布局 ---------- */
+const PRESET={
+  std:{cur:[0,0,56,52],next:[56,0,44,42],notes:[0,52,56,48],links:[56,42,44,58]},
+  notes:{cur:[0,0,40,46],next:[0,46,40,54],notes:[40,0,60,68],links:[40,68,60,32]},
+  side:{cur:[0,0,50,58],next:[50,0,50,58],notes:[0,58,62,42],links:[62,58,38,42]},
+  stack:{cur:[0,0,72,74],next:[72,0,28,34],notes:[0,74,72,26],links:[72,34,28,66]}};
+let lay=LS.get('jl-pres-layout2',null)||JSON.parse(JSON.stringify(PRESET.std));
+const G=.6; /* 面板之间的间距（百分比） */
+function place(){for(const id in lay){const p=$('#p-'+id);if(!p)continue;const [x,y,w,h]=lay[id];
+  p.style.left=`calc(${x}% + 6px)`;p.style.top=`calc(${y}% + 6px)`;p.style.width=`calc(${w}% - 12px)`;p.style.height=`calc(${h}% - 12px)`}fit()}
+function fit(){document.querySelectorAll('.stagebox').forEach(b=>{const W=b.clientWidth,H=b.clientHeight,f=b.firstElementChild;let w=W,h=W*9/16;if(h>H){h=H;w=H*16/9}f.style.width=w+'px';f.style.height=h+'px'})}
+addEventListener('resize',fit);
+let edit=false;
+$('#b-edit').onclick=e=>{edit=!edit;document.body.classList.toggle('edit',edit);e.currentTarget.setAttribute('aria-pressed',edit);e.currentTarget.textContent=edit?'完成布局':'调整布局'};
+$('#preset').onchange=e=>{const v=e.target.value;if(PRESET[v]){lay=JSON.parse(JSON.stringify(PRESET[v]));LS.set('jl-pres-layout2',lay);place()}e.target.value=''};
+document.querySelectorAll('.pn').forEach(p=>{const id=p.id.slice(2),hd=p.querySelector('header'),rs=p.querySelector('.rs');
+  const drag=(el,mode)=>el.addEventListener('pointerdown',e=>{if(!edit||e.target.closest('button'))return;e.preventDefault();el.setPointerCapture(e.pointerId);
+    const r=ws.getBoundingClientRect(),s=lay[id].slice(),x0=e.clientX,y0=e.clientY;p.style.zIndex=5;
+    const mv=ev=>{const dx=(ev.clientX-x0)/r.width*100,dy=(ev.clientY-y0)/r.height*100,a=lay[id],sn=v=>Math.round(v);
+      if(mode==='m'){a[0]=Math.max(0,Math.min(100-s[2],sn(s[0]+dx)));a[1]=Math.max(0,Math.min(100-s[3],sn(s[1]+dy)))}
+      else{a[2]=Math.max(14,Math.min(100-s[0],sn(s[2]+dx)));a[3]=Math.max(14,Math.min(100-s[1],sn(s[3]+dy)))}place()};
+    const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);p.style.zIndex='';LS.set('jl-pres-layout2',lay)};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)});
+  drag(hd,'m');drag(rs,'r')});
+
+/* ---------- 注释与链接数据 ---------- */
+const base=(window.JL_NOTES&&typeof window.JL_NOTES==='object')?window.JL_NOTES:{};
+let mine=LS.get('jl-pres-notes',{});
+/* r22m：本机（浏览器）里改过的提词，记下当时文件里的原文 b。以后文件这条变了，就显示文件的新内容，
+   并给一个「换回我改的」按钮；本机的内容不删。早先没有 b 的旧记录，和文件不一样时也按「文件为准」处理。链接：本机改过就用本机的，没改过用文件的。 */
+const baseN=k=>(base[k]&&base[k].n)||'';
+const stale=k=>{const m=mine[k];if(!m||typeof m.n!=='string')return false;if(m.n===baseN(k))return false;if(!base[k])return false;return m.b===undefined||m.b!==baseN(k)};
+const rec=k=>{const b=base[k]||{},m=mine[k]||{},l=(Array.isArray(m.l)?m.l:(b.l||[])).slice();
+  return {n:(typeof m.n==='string'&&!stale(k))?m.n:(b.n||''),l}};
+const put=(k,v)=>{mine[k]={n:v.n,l:v.l,b:baseN(k)};LS.set('jl-pres-notes',mine)};
+function drawStale(){const el=$('#nstale');if(!el)return;const on=!!(st&&stale(st.key));el.hidden=!on}
+let st=null; /* 当前页状态 */
+const notes=$('#notes');
+notes.addEventListener('input',()=>{if(!st)return;const r=rec(st.key);r.n=notes.value;put(st.key,r);drawStale()});
+let nf=LS.get('jl-pres-nf',20);const setNf=v=>{nf=Math.max(14,Math.min(44,v));notes.style.setProperty('--nf',nf+'px');LS.set('jl-pres-nf',nf)};setNf(nf);
+$('#b-mine').onclick=()=>{if(!st||!mine[st.key])return;const k=st.key;mine[k].b=baseN(k);LS.set('jl-pres-notes',mine);notes.value=rec(k).n;drawStale();toast('已换回你改的')};
+$('#nfdn').onclick=()=>setNf(nf-2);$('#nfup').onclick=()=>setNf(nf+2);
+
+async function copy(t,btn){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+  if(ok){toast('已复制');if(btn){btn.classList.add('ok');btn.textContent='已复制';setTimeout(()=>{btn.classList.remove('ok');btn.textContent='复制'},1200)}}else toast('复制失败，请手动选中复制')}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+function drawLinks(){const box=$('#links');if(!st){box.innerHTML='';return}const r=rec(st.key),auto=(st.links||[]).filter(u=>!r.l.some(x=>x[1]===u));
+  const row=(t,u,i)=>`<div class="lk"><div><b>${esc(t||host(u))}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div><button type="button" data-c="${esc(u)}">复制</button>${i>=0?`<button type="button" class="del" data-d="${i}" aria-label="删除这条链接">✕</button>`:'<span></span>'}</div>`;
+  box.innerHTML=(r.l.length?'<h4>本页资料</h4>'+r.l.map((x,i)=>row(x[0],x[1],i)).join(''):'')+
+    (auto.length?'<h4>页面里的</h4>'+auto.map(u=>row('',u,-1)).join(''):'')+
+    (!r.l.length&&!auto.length?'<div class="empty">这一页没有链接，可以在下面添加。</div>':'')+
+    '<form id="addlk"><input id="lk-t" placeholder="名称（可不填）" aria-label="链接名称"><input id="lk-u" placeholder="粘贴网址或任意要复制的文字" aria-label="网址"><button type="submit">添加</button></form>';
+  $('#h-links').textContent=(r.l.length+auto.length)?(r.l.length+auto.length)+' 条':''}
+$('#links').addEventListener('click',e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
+  if(c)copy(c.dataset.c,c);else if(d&&st){const r=rec(st.key);r.l.splice(+d.dataset.d,1);put(st.key,r);drawLinks()}});
+$('#links').addEventListener('submit',e=>{e.preventDefault();if(!st)return;const u=$('#lk-u').value.trim(),t=$('#lk-t').value.trim();if(!u)return;const r=rec(st.key);r.l.push([t,u]);put(st.key,r);drawLinks()});
+
+/* 导出 / 导入注释文件 */
+$('#b-more').onclick=()=>{const all={};Object.keys(Object.assign({},base,mine)).forEach(k=>{all[k]=rec(k)});const n=Object.keys(all).filter(k=>all[k]&&(all[k].n||(all[k].l||[]).length)).length;
+  if(confirmBox(`共有 ${n} 页写了注释或链接。\n\n确定 = 导出为 presenter-notes.js（放到课件文件夹里，换电脑也能用）\n取消 = 从文件导入`))exportNotes(all);else $('#imp').click()};
+function confirmBox(t){try{return window.confirm(t)}catch(e){return true}}
+function exportNotes(all){const blob=new Blob(['window.JL_NOTES='+JSON.stringify(all,null,1)+';\n'],{type:'text/javascript'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='presenter-notes.js';document.body.append(a);a.click();a.remove();toast('已导出 presenter-notes.js')}
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=(await f.text()).trim().replace(/^window\.JL_NOTES\s*=\s*/,'').replace(/;\s*$/,'');const o=JSON.parse(t);
+  for(const k in o){const v=Object.assign({n:'',l:[]},o[k]);mine[k]={n:v.n,l:v.l,b:baseN(k)}}LS.set('jl-pres-notes',mine);if(st){notes.value=rec(st.key).n;drawStale();drawLinks()}toast('已导入 '+Object.keys(o).length+' 页')}catch(err){toast('导入失败：文件格式不对')}e.target.value=''};
+
+/* ---------- 同步 ---------- */
+const GEO_PASS_KEY='jlcg_day08_geo_teacher_pass_v1';
+const GEO_PASS_HASH='ea61a04ad4f9efbc88479348bb8cbe7923f33a9bf78abb3f87c341f249574100';
+function geoSha256(s){const b=new TextEncoder().encode(String(s));const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const len=(((b.length+9+63)>>6)<<6),buf=new Uint8Array(len);buf.set(b);buf[b.length]=0x80;const v=new DataView(buf.buffer);v.setUint32(len-8,Math.floor((b.length*8)/0x100000000),false);v.setUint32(len-4,(b.length*8)>>>0,false);const w=new Uint32Array(64);for(let i=0;i<len;i+=64){for(let j=0;j<16;j++)w[j]=v.getUint32(i+j*4,false);for(let j=16;j<64;j++){const s0=((w[j-15]>>>7)|(w[j-15]<<25))^((w[j-15]>>>18)|(w[j-15]<<14))^(w[j-15]>>>3);const s1=((w[j-2]>>>17)|(w[j-2]<<15))^((w[j-2]>>>19)|(w[j-2]<<13))^(w[j-2]>>>10);w[j]=(w[j-16]+s0+w[j-7]+s1)>>>0}let[a,c,d,e,f,g,h,k]=H;for(let j=0;j<64;j++){const S1=((f>>>6)|(f<<26))^((f>>>11)|(f<<21))^((f>>>25)|(f<<7));const ch=(f&g)^(~f&h);const t1=(k+S1+ch+K[j]+w[j])>>>0;const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));const maj=(a&c)^(a&d)^(c&d);const t2=(S0+maj)>>>0;k=h;h=g;g=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0}H[0]=(H[0]+a)>>>0;H[1]=(H[1]+c)>>>0;H[2]=(H[2]+d)>>>0;H[3]=(H[3]+e)>>>0;H[4]=(H[4]+f)>>>0;H[5]=(H[5]+g)>>>0;H[6]=(H[6]+h)>>>0;H[7]=(H[7]+k)>>>0}return H.map(x=>x.toString(16).padStart(8,'0')).join('')}
+(()=>{const gate=$('#pres-gate'),inp=$('#pres-gate-pass'),err=$('#pres-gate-err');const ok=()=>{try{const p=localStorage.getItem(GEO_PASS_KEY)||'';return Boolean(p&&geoSha256(p)===GEO_PASS_HASH)}catch(e){return false}};const sync=()=>{gate.hidden=ok();if(!gate.hidden)setTimeout(()=>inp.focus(),40)};$('#pres-gate-form').onsubmit=e=>{e.preventDefault();err.textContent='';const v=inp.value.trim();if(geoSha256(v)!==GEO_PASS_HASH){err.textContent='老师密码错误，请重试';inp.select();return}try{localStorage.setItem(GEO_PASS_KEY,v)}catch(ex){}inp.value='';gate.hidden=true;if(fc.contentWindow)try{fc.contentWindow.location.reload()}catch(ex){}};sync();addEventListener('keydown',e=>{if(!gate.hidden)e.stopPropagation()},true)})();
+const start=(/^#p(\d+)$/.exec(location.hash)||[])[1]||1;
+/* r22m：从哪一版课件进来，就放哪一版（?deck=index-黑黄科技版.html）；只认同目录下的 index*.html */
+let DECK='index-黑黄科技版.html';try{const d=new URLSearchParams(location.search).get('deck')||'';if(/^index[^\/\\?#]*\.html$/.test(d))DECK=d}catch(e){}
+const deckUrl=(q,n)=>encodeURIComponent(DECK)+(q?'?jl='+q:'')+'#p'+n;
+fc.src=deckUrl('cur',start);fn.src=deckUrl('next',start);
+let aud=null;const send=(w,m)=>{try{w&&w.postMessage(m,'*')}catch(e){}};
+const cmd=c=>{send(fc.contentWindow,{type:'jl-cmd',cmd:c});if(c==='next'&&!tRun&&!tAcc)tStart()};
+function nextOf(s){return s.steps&&s.step<s.steps?{cur:s.cur,step:s.step+1}:{cur:Math.min(s.count-1,s.cur+1),step:1}}
+function apply(s,jump){const first=!st||st.key!==s.key;st=s;
+  $('#pi-t').textContent=`${s.cur+1} / ${s.count} · ${s.title||''}`;
+  $('#pi-s').textContent=[s.sec,s.steps?`第 ${s.step} / ${s.steps} 步`:''].filter(Boolean).join(' · ');
+  $('#h-cur').textContent=s.steps?`步骤 ${s.step}/${s.steps}`:'';
+  $('#stepline').textContent=s.steps?`第 ${s.step} / ${s.steps} 步${s.sub?' · '+s.sub:''}`:'';
+  const n=nextOf(s),last=s.cur===s.count-1&&(!s.steps||s.step>=s.steps);
+  $('#h-next').textContent=last?'已是最后一步':(n.cur===s.cur?`本页第 ${n.step} 步`:`第 ${n.cur+1} 页`);
+  send(fn.contentWindow,{type:'jl-goto',cur:n.cur,step:n.step,jump:1});
+  if(aud&&!aud.closed)send(aud,{type:'jl-goto',cur:s.cur,step:s.step,jump:jump?1:0});
+  if(first){notes.value=rec(s.key).n;drawStale()}drawLinks();
+  try{history.replaceState(null,'',location.pathname+location.search+'#p'+(s.cur+1))}catch(e){}}
+let jumping=false;
+addEventListener('message',e=>{const d=e.data||{};
+  if(d.type==='jl-state'){if(d.role==='cur'){apply(d,jumping);jumping=false}
+    else if(d.role==='aud'&&e.source===aud){audOn(true);send(fc.contentWindow,{type:'jl-cmd',cmd:'hello'});if(st&&(d.cur!==st.cur||d.step!==st.step))send(aud,{type:'jl-goto',cur:st.cur,step:st.step,jump:1})}}
+  else if(d.type==='jl-cmd'&&d.cmd==='exit')exitPres();
+  else if(d.type==='jl-cmd'&&d.from==='aud')cmd(d.cmd);
+  else if(d.type==='jl-ev'&&e.source===fc.contentWindow){if(aud&&!aud.closed)send(aud,d)}
+  else if(d.type==='jl-bye')setTimeout(()=>{if(!aud||aud.closed)audOn(false)},300)});
+/* r22n：延时到点再算下一步。原来在预览刚加载时就算好，带页码进来时会把预览拉回第 2 页 */
+fn.addEventListener('load',()=>{const sync=()=>{if(st){const n=nextOf(st);send(fn.contentWindow,{type:'jl-goto',cur:n.cur,step:n.step,jump:1})}};setTimeout(sync,600);setTimeout(sync,1800)});
+function audOn(on){const a=$('#aud');a.classList.toggle('on',on);a.lastElementChild.textContent=on?'放映窗口已连接':'放映窗口未打开';$('#b-open').textContent=on?'关闭放映':'开始放映';$('#b-open').classList.toggle('pri',!on)}
+setInterval(()=>{if(aud&&aud.closed){aud=null;audOn(false)}},800);
+/* jl-screen-v2：有屏幕管理权限时，放映窗口直接开到扩展屏并全屏 */
+async function extScreen(){if(!('getScreenDetails' in window))return {why:'unsupported'};
+  let state='prompt';try{state=(await navigator.permissions.query({name:'window-management'})).state}catch(e){}
+  if(state==='denied')return {why:'denied'};
+  try{const d=await window.getScreenDetails();const ext=d.screens.find(s=>s!==d.currentScreen);return ext?{ext,asked:state==='prompt'}:{why:'single',asked:state==='prompt'}}catch(e){return {why:'denied'}}}
+$('#b-open').onclick=async()=>{if(aud&&!aud.closed){aud.close();aud=null;audOn(false);return}
+  const r=await extScreen();let feat='popup,width=1280,height=720,left=80,top=60';
+  if(r.ext)feat=`popup,fullscreen,left=${r.ext.availLeft},top=${r.ext.availTop},width=${r.ext.availWidth},height=${r.ext.availHeight}`;
+  aud=window.open(deckUrl('aud',(st?st.cur:start-1)+1),'jl-audience',feat);
+  if(!aud){toast(r.asked?'屏幕权限已处理，请再点一次「开始放映」':'浏览器拦截了弹出窗口：请在地址栏右侧允许弹出');return}
+  toast(r.ext?'放映窗口已开到扩展屏；没有自动全屏的话，在那个窗口里点一下黄色按钮':
+    r.why==='single'?'只检测到一块屏幕：请先接好扩展屏并设为「扩展」':
+    r.why==='denied'?'没有屏幕管理权限：请把放映窗口拖到扩展屏，再点黄色按钮全屏':
+    '把放映窗口拖到扩展屏，在里面点黄色按钮进入全屏')};
+function exitPres(){try{aud&&aud.close()}catch(e){}location.href=deckUrl('',(st?st.cur:start-1)+1)}
+addEventListener('beforeunload',()=>{try{aud&&aud.close()}catch(e){}});
+
+$('#b-next').onclick=()=>cmd('next');$('#b-prev').onclick=()=>cmd('prev');
+$('#jump').addEventListener('keydown',e=>{if(e.key==='Enter'){const n=+e.target.value;if(n>=1){jumping=true;send(fc.contentWindow,{type:'jl-goto',cur:n-1,step:1,jump:1})}e.target.value='';e.target.blur()}});
+addEventListener('keydown',e=>{if(e.target.closest('textarea,input,select'))return;
+  if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){if(e.target.closest('button')&&e.key===' ')return;e.preventDefault();cmd('next')}
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();cmd('prev')}});
+
+/* ---------- 时钟与计时 ---------- */
+let tRun=0,tAcc=0;const p2=n=>String(n).padStart(2,'0');
+function tStart(){tRun=Date.now();$('#t-go').textContent='暂停'}
+$('#t-go').onclick=()=>{if(tRun){tAcc+=Date.now()-tRun;tRun=0;$('#t-go').textContent='继续'}else tStart()};
+$('#t-rs').onclick=()=>{tRun=0;tAcc=0;$('#t-go').textContent='开始计时'};
+setInterval(()=>{const d=new Date();$('#clock').textContent=p2(d.getHours())+':'+p2(d.getMinutes());
+  const ms=tAcc+(tRun?Date.now()-tRun:0),s=Math.floor(ms/1000);$('#timer').textContent=p2(Math.floor(s/3600))+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60)},500);
+
+$('#b-exit').onclick=exitPres;
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(e.key==='e'||e.key==='E')){e.preventDefault();exitPres()}},true);
+$('#b-help').onclick=()=>{$('#help').hidden=false};$('#help-x').onclick=()=>{$('#help').hidden=true;LS.set('jl-pres-seen',1)};
+if(!LS.get('jl-pres-seen',0))$('#help').hidden=false;
+place();
+})();
+</script>
+</body>
+</html>
